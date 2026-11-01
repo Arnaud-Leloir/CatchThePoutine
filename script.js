@@ -1,0 +1,733 @@
+const AmauryImg = document.getElementById("AmauryImage");
+const PoutineImg = document.getElementById("poutineImage");
+const TrudeauImg = document.getElementById("TrudeauImage");
+
+let currentMouse = { x: 0, y: 0 };
+
+function createTrudeauInstance(image, linearVelocity, angularVelocity, mass, inertia) {
+    return {
+        Image: image,
+        ellipse: null,
+        linearVelocity: { x: linearVelocity.x, y: linearVelocity.y },
+        angularVelocity,
+        omega: 0.0,
+        mass,
+        inertia,
+        collisionMutexes: {
+            left: true,
+            right: true,
+            top: true,
+            bottom: true
+        }
+    };
+}
+
+const Trudeau = createTrudeauInstance(
+    TrudeauImg,
+    { x: 8, y: 8 },
+    0.01,
+    10,
+    100
+);
+
+// element Amaury qui regroupe image, ellipse et propriétés intrinsèques meme si certaines prop inutiles pour le moment
+const Amaury = {
+    Image: AmauryImg,
+    ellipse: null,
+    mouth_circle: null,
+    omega:0.0,
+    mass: 1,
+    inertia: 1
+};
+
+const Poutine = {
+    Image: PoutineImg,
+    circle: null
+};
+
+const amauryEllipseCharacteristics = {
+    image: AmauryImg,
+    localCenter: { x: 75, y: 95 },
+    c: null,
+    a: 70,
+    b: 95,
+    phase: -Math.PI / 8,
+    options: { color: 'lime', lineWidth: 4, fill: true, fillColor: 'rgba(0,255,0,0.15)' }
+};
+
+const trudeauEllipseCharacteristics = {
+    image: TrudeauImg,
+    localCenter: { x: 73, y: 100 },
+    c: null,
+    a: 40,
+    b: 67,
+    phase: -Math.PI / 13,
+    options: { color: 'lime', lineWidth: 4, fill: true, fillColor: 'rgba(0,255,0,0.15)' }
+};
+
+const amauryMouthCircleCharacteristics = {
+    image: AmauryImg,
+    localCenter: { x: 76, y: 142 },
+    c: null,
+    radius: 14,
+    options: { color: 'magenta', lineWidth: 3, fill: false }
+};
+
+const poutineCircleCharacteristics = {
+    image: PoutineImg,
+    localCenter: { x: 25, y: 45 },
+    c: null,
+    radius: 20,
+    options: { color: 'orange', lineWidth: 3, fill: false }
+};
+
+function createEllipse(image, c, a, b, options = {}) {
+    if (!image || !c) return null;
+    const rect = image.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = rect.width;
+    const h = rect.height;
+    if (w === 0 || h === 0) return null;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    canvas.style.position = 'absolute';
+    canvas.style.left = rect.left + 'px';
+    canvas.style.top = rect.top + 'px';
+    canvas.style.pointerEvents = 'none';
+    canvas.style.zIndex = options.zIndex || '1000';
+    if (options.className) canvas.className = options.className;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    if (dpr !== 1) ctx.scale(dpr, dpr);
+
+    const phase = options.phase || 0;
+
+    ctx.beginPath();
+    ctx.lineWidth = options.lineWidth || 3;
+    ctx.strokeStyle = options.color || 'red';
+    if (options.fill) {
+        ctx.fillStyle = options.fillColor || 'rgba(255,0,0,0.15)';
+    }
+
+    // Dessin de l'ellipse en coordonnées locales (c.x, c.y)
+    // phase est l'angle de rotation autour du centre de l'ellipse.
+    ctx.ellipse(c.x, c.y, a, b, phase, 0, Math.PI * 2);
+    if (options.fill) ctx.fill();
+    ctx.stroke();
+
+    if (image._ellipseCanvas) {
+        image._ellipseCanvas.remove();
+    }
+
+    document.body.appendChild(canvas);
+    image._ellipseCanvas = canvas;
+    return canvas;
+}
+
+function createMouthCircle(image, c, radius, options = {}) {
+    if (!image || !c) return null;
+    const rect = image.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = rect.width;
+    const h = rect.height;
+    if (w === 0 || h === 0) return null;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    canvas.style.position = 'absolute';
+    canvas.style.left = rect.left + 'px';
+    canvas.style.top = rect.top + 'px';
+    canvas.style.pointerEvents = 'none';
+    canvas.style.zIndex = options.zIndex || '1000';
+    if (options.className) canvas.className = options.className;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    if (dpr !== 1) ctx.scale(dpr, dpr);
+
+    ctx.beginPath();
+    ctx.lineWidth = options.lineWidth || 3;
+    ctx.strokeStyle = options.color || 'red';
+    if (options.fill) {
+        ctx.fillStyle = options.fillColor || 'rgba(255,0,0,0.15)';
+    }
+
+    ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
+    if (options.fill) ctx.fill();
+    ctx.stroke();
+
+    if (image._mouthCircleCanvas) {
+        image._mouthCircleCanvas.remove();
+    }
+
+    document.body.appendChild(canvas);
+    image._mouthCircleCanvas = canvas;
+    return canvas;
+}
+
+function createPoutineCircle(image, c, radius, options = {}) {
+    if (!image || !c) return null;
+    const rect = image.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = rect.width;
+    const h = rect.height;
+    if (w === 0 || h === 0) return null;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    canvas.style.position = 'absolute';
+    canvas.style.left = rect.left + 'px';
+    canvas.style.top = rect.top + 'px';
+    canvas.style.pointerEvents = 'none';
+    canvas.style.zIndex = options.zIndex || '1000';
+    if (options.className) canvas.className = options.className;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    if (dpr !== 1) ctx.scale(dpr, dpr);
+
+    ctx.beginPath();
+    ctx.lineWidth = options.lineWidth || 3;
+    ctx.strokeStyle = options.color || 'red';
+    if (options.fill) {
+        ctx.fillStyle = options.fillColor || 'rgba(255,0,0,0.15)';
+    }
+
+    ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
+    if (options.fill) ctx.fill();
+    ctx.stroke();
+
+    if (image._poutineCircleCanvas) {
+        image._poutineCircleCanvas.remove();
+    }
+
+    document.body.appendChild(canvas);
+    image._poutineCircleCanvas = canvas;
+    return canvas;
+}
+
+function randomizeAmauryImgPosition() {
+    if (!AmauryImg) return;
+
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const rect = AmauryImg.getBoundingClientRect();
+    const width = rect.width || AmauryImg.naturalWidth || 100;
+    const height = rect.height || AmauryImg.naturalHeight || 100;
+    const maxX = Math.max(0, viewportWidth - width - 20);
+    const maxY = Math.max(0, viewportHeight - height - 20);
+    const x = Math.floor(Math.random() * maxX) + 10;
+    const y = Math.floor(Math.random() * maxY) + 10;
+    
+    AmauryImg.style.left = x + "px";
+    AmauryImg.style.top = y + "px";
+}
+
+function randomizePoutineImgPosition() {
+    if (!PoutineImg) return;
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const rect = PoutineImg.getBoundingClientRect();
+    const width = rect.width || PoutineImg.naturalWidth || 100;
+    const height = rect.height || PoutineImg.naturalHeight || 100;
+    const maxX = Math.max(0, viewportWidth - width - 20);
+    const maxY = Math.max(0, viewportHeight - height - 20);
+    const x = Math.floor(Math.random() * maxX) + 10;
+    const y = Math.floor(Math.random() * maxY) + 10;
+    PoutineImg.style.left = x + "px";
+    PoutineImg.style.top = y + "px";
+}
+
+function randomizeTrudeauPosition() {
+    if (!TrudeauImg) return;
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const rect = TrudeauImg.getBoundingClientRect();
+    const width = rect.width || TrudeauImg.naturalWidth || 100;
+    const height = rect.height || TrudeauImg.naturalHeight || 100;
+    const maxX = Math.max(0, viewportWidth - width - 20);
+    const maxY = Math.max(0, viewportHeight - height - 20);
+    const x = Math.floor(Math.random() * maxX) + 10;
+    const y = Math.floor(Math.random() * maxY) + 10;
+    TrudeauImg.style.left = x + "px";
+    TrudeauImg.style.top = y + "px";
+}
+
+function getGlobalCenter(image, localCenter) {
+    if (!image) return null;
+    const rect = image.getBoundingClientRect();
+    return {
+        x: rect.left + localCenter.x,
+        y: rect.top + localCenter.y
+    };
+}
+
+function getEllipseAngle(ellipse) {
+    return ellipse.phase + (ellipse.omega || 0);
+}
+
+function updateEllipsePosition(Person) {
+    if (!Person) return;
+
+    const image = Person.Image;
+    const ellipse = Person.ellipse;
+    if (!image || !Person.ellipse || !Person.ellipse.c) return;
+
+    const left = image.offsetLeft;
+    const top = image.offsetTop;
+    ellipse.c.x = left + ellipse.localCenter.x;
+    ellipse.c.y = top + ellipse.localCenter.y;
+
+    if (ellipse.canvas) {
+        ellipse.canvas.style.left = left + "px";
+        ellipse.canvas.style.top = top + "px";
+    }
+}
+
+function updateMouthCirclePosition(Person) {
+    if (!Person || !Person.Image || !Person.mouth_circle || !Person.mouth_circle.c) return;
+
+    const image = Person.Image;
+    const mouthCircle = Person.mouth_circle;
+    const left = image.offsetLeft;
+    const top = image.offsetTop;
+    mouthCircle.c.x = left + mouthCircle.localCenter.x;
+    mouthCircle.c.y = top + mouthCircle.localCenter.y;
+
+    if (mouthCircle.canvas) {
+        mouthCircle.canvas.style.left = left + "px";
+        mouthCircle.canvas.style.top = top + "px";
+    }
+}
+
+// Fonction pour calculer un point sur une ellipse
+function getEllipsePoint(c, a, b, phi, theta) {
+    const cosTheta = Math.cos(theta);
+    const sinTheta = Math.sin(theta);
+    const cosPhi = Math.cos(phi);
+    const sinPhi = Math.sin(phi);
+
+    return {
+        x: c.x + a * cosTheta * cosPhi - b * sinTheta * sinPhi,
+        y: c.y + a * cosTheta * sinPhi + b * sinTheta * cosPhi
+    };
+}
+
+function getMaximaXPoints(ellipse) {
+    const phi = getEllipseAngle(ellipse);
+    const theta = Math.atan2(
+        -ellipse.b * Math.sin(phi),
+        ellipse.a * Math.cos(phi)
+    );
+
+
+    return {point1 : getEllipsePoint(ellipse.c, ellipse.a, ellipse.b, phi, theta),point2 : getEllipsePoint(ellipse.c, ellipse.a, ellipse.b, phi, Math.PI+theta)};
+}
+
+function getMaximaYPoints(ellipse) {
+    const phi = getEllipseAngle(ellipse);
+    const theta = Math.atan2(
+        ellipse.b * Math.cos(phi),
+        ellipse.a * Math.sin(phi)
+    );
+    
+    return {point1 : getEllipsePoint(ellipse.c, ellipse.a, ellipse.b, phi, theta),point2 : getEllipsePoint(ellipse.c, ellipse.a, ellipse.b, phi, Math.PI+theta)};
+}
+
+function getEllipsePointDerivative(a, b, phi, theta) {
+    const cosTheta = Math.cos(theta);
+    const sinTheta = Math.sin(theta);
+    const cosPhi = Math.cos(phi);
+    const sinPhi = Math.sin(phi);
+
+    return {
+        x: -a * sinTheta * cosPhi - b * cosTheta * sinPhi,
+        y: -a * sinTheta * sinPhi + b * cosTheta * cosPhi
+    };
+}
+
+function displayEllipsePoint(image, ellipse, theta, color = 'red', radius = 6) {
+    if (!image || !ellipse || !ellipse.c) return;
+
+    const point = getEllipsePoint(ellipse.c, ellipse.a, ellipse.b, getEllipseAngle(ellipse), theta);
+    let marker = ellipse.closestPointMarker;
+    if (!marker) {
+        marker = document.createElement("div");
+        marker.style.position = "fixed";
+        marker.style.boxSizing = "border-box";
+        marker.style.border = "2px solid black";
+        marker.style.borderRadius = "50%";
+        marker.style.pointerEvents = "none";
+        marker.style.zIndex = "2001";
+        marker.style.transform = "translate(-50%, -50%)";
+        document.body.appendChild(marker);
+        ellipse.closestPointMarker = marker;
+    }
+
+    marker.style.width = `${radius * 2}px`;
+    marker.style.height = `${radius * 2}px`;
+    marker.style.backgroundColor = color;
+    marker.style.left = `${point.x}px`;
+    marker.style.top = `${point.y}px`;
+}
+
+function displayEllipsePoints(ellipse1, ellipse2, theta1, theta2) {
+    displayEllipsePoint(AmauryImg, ellipse1, theta1, 'red');
+    displayEllipsePoint(TrudeauImg, ellipse2, theta2, 'blue');
+}
+
+function rotateAroundEllipseCenter(image, ellipseCenter, omega) {
+    if (!image) return;
+
+    // ellipseCenter est exprimé en pixels dans l'image
+    const transformOrigin = `${ellipseCenter.x}px ${ellipseCenter.y}px`;
+    image.style.transformOrigin = transformOrigin;
+
+    // omega est exprimé en radians
+    const transform = `rotate(${omega}rad)`;
+    image.style.transform = transform;
+
+    if (image._ellipseCanvas) {
+        image._ellipseCanvas.style.transformOrigin = transformOrigin;
+        image._ellipseCanvas.style.transform = transform;
+    }
+}
+
+function applyHorizontalCollision(Trudeau, collisionPoint) {
+    const r = (Trudeau.ellipse.c.y - collisionPoint.y) / 500;
+    const mass = Trudeau.mass;
+    const inertia = Trudeau.inertia;
+    const denominator = mass * r * r + inertia;
+    const velocityX = Trudeau.linearVelocity.x;
+    const angularVelocity = Trudeau.angularVelocity;
+
+    Trudeau.linearVelocity.x =
+        ((mass * r * r - inertia) / denominator) * velocityX +
+        ((2 * mass * r * inertia) / denominator) * angularVelocity;
+    Trudeau.angularVelocity =
+        ((inertia - mass * r * r) / denominator) * angularVelocity +
+        ((2 * mass * r) / denominator) * velocityX;
+}
+
+function applyVerticalCollision(Trudeau, collisionPoint) {
+    const r = (Trudeau.ellipse.c.x - collisionPoint.x) / 500;
+    const mass = Trudeau.mass;
+    const inertia = Trudeau.inertia;
+    const denominator = mass * r * r + inertia;
+    const velocityY = Trudeau.linearVelocity.y;
+    const angularVelocity = Trudeau.angularVelocity;
+
+    Trudeau.linearVelocity.y =
+        ((mass * r * r - inertia) / denominator) * velocityY +
+        ((2 * mass * r * inertia) / denominator) * angularVelocity;
+    Trudeau.angularVelocity =
+        ((inertia - mass * r * r) / denominator) * angularVelocity +
+        ((2 * mass * r) / denominator) * velocityY;
+}
+
+function moveTrudeau(Trudeau) {
+    if (!Trudeau || !Trudeau.Image || !Trudeau.ellipse || !Trudeau.ellipse.canvas) return;
+
+    const image = Trudeau.Image;
+    const maxX = window.innerWidth;
+    const maxY = window.innerHeight;
+    const minX = 0;
+    const minY = 0;
+
+    const maximaXPoints = getMaximaXPoints(Trudeau.ellipse);
+    const maximaYPoints = getMaximaYPoints(Trudeau.ellipse);
+    const maxXPoint = maximaXPoints.point1.x > maximaXPoints.point2.x ? maximaXPoints.point1 : maximaXPoints.point2;
+    const minXPoint = maximaXPoints.point1.x < maximaXPoints.point2.x ? maximaXPoints.point1 : maximaXPoints.point2;
+    const maxYPoint = maximaYPoints.point1.y > maximaYPoints.point2.y ? maximaYPoints.point1 : maximaYPoints.point2;
+    const minYPoint = maximaYPoints.point1.y < maximaYPoints.point2.y ? maximaYPoints.point1 : maximaYPoints.point2;
+
+    const pointsToDisplay = [
+        { name: "maxXPoint", point: maxXPoint, color: "green" },
+        { name: "minXPoint", point: minXPoint, color: "green" },
+        { name: "maxYPoint", point: maxYPoint, color: "green" },
+        { name: "minYPoint", point: minYPoint, color: "green" }
+    ];
+    Trudeau.pointMarkers = Trudeau.pointMarkers || [];
+
+    pointsToDisplay.forEach(({ name, point, color }, index) => {
+        let marker = Trudeau.pointMarkers[index];
+        if (!marker) {
+            marker = document.createElement("div");
+            marker.style.position = "fixed";
+            marker.style.width = "12px";
+            marker.style.height = "12px";
+            marker.style.boxSizing = "border-box";
+            marker.style.border = "2px solid white";
+            marker.style.borderRadius = "50%";
+            marker.style.transform = "translate(-50%, -50%)";
+            marker.style.pointerEvents = "none";
+            marker.style.zIndex = "2000";
+            marker.title = name;
+            marker.setAttribute("aria-label", name);
+            document.body.appendChild(marker);
+            Trudeau.pointMarkers[index] = marker;
+        }
+
+        marker.style.backgroundColor = color;
+        marker.style.left = `${point.x}px`;
+        marker.style.top = `${point.y}px`;
+    });
+
+    const leftCollision = minXPoint.x <= minX;
+    const rightCollision = maxXPoint.x >= maxX;
+    const topCollision = minYPoint.y <= minY;
+    const bottomCollision = maxYPoint.y >= maxY;
+
+    if (leftCollision && Trudeau.collisionMutexes.left) {
+        applyHorizontalCollision(Trudeau, minXPoint);
+        Trudeau.collisionMutexes.left = false;
+        Trudeau.collisionMutexes.right = true;
+    } else if (rightCollision && Trudeau.collisionMutexes.right) {
+        applyHorizontalCollision(Trudeau, maxXPoint);
+        Trudeau.collisionMutexes.right = false;
+        Trudeau.collisionMutexes.left = true;
+    }
+
+    if (topCollision && Trudeau.collisionMutexes.top) {
+        applyVerticalCollision(Trudeau, minYPoint);
+        Trudeau.collisionMutexes.top = false;
+        Trudeau.collisionMutexes.bottom = true;
+    } else if (bottomCollision && Trudeau.collisionMutexes.bottom) {
+        applyVerticalCollision(Trudeau, maxYPoint);
+        Trudeau.collisionMutexes.top = true;
+        Trudeau.collisionMutexes.bottom = false;
+    }
+
+    image.style.left = image.offsetLeft + Trudeau.linearVelocity.x + "px";
+    image.style.top = image.offsetTop + Trudeau.linearVelocity.y + "px";
+    updateEllipsePosition(Trudeau);
+
+    Trudeau.omega += Trudeau.angularVelocity; // ambiguite avec omega = vitesse traditionnellement
+    Trudeau.ellipse.omega = Trudeau.omega; 
+    rotateAroundEllipseCenter(image, trudeauEllipseCharacteristics.localCenter, Trudeau.omega);
+}
+
+// Fonction de distance au carré
+function distanceSquared(theta1, theta2, e1, e2) {
+    const p1 = getEllipsePoint(e1.c, e1.a, e1.b, getEllipseAngle(e1), theta1);
+    const p2 = getEllipsePoint(e2.c, e2.a, e2.b, getEllipseAngle(e2), theta2);
+    return Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2);
+}
+
+// Descente de gradient avec recherche de pas pour éviter les divergences.
+function gradientDescent(e1, e2, startTheta1, startTheta2, learningRate = 0.0001, iterations = 150, threshold = e1.a / 100) {
+    let theta1 = startTheta1;
+    let theta2 = startTheta2;
+    let currentDistance = distanceSquared(theta1, theta2, e1, e2);
+
+    const phi1 = getEllipseAngle(e1);
+    const phi2 = getEllipseAngle(e2);
+
+    for (let i = 0; i < iterations; i++) {
+        const p1 = getEllipsePoint(e1.c, e1.a, e1.b, phi1, theta1);
+        const p2 = getEllipsePoint(e2.c, e2.a, e2.b, phi2, theta2);
+        const dp1 = getEllipsePointDerivative(e1.a, e1.b, phi1, theta1);
+        const dp2 = getEllipsePointDerivative(e2.a, e2.b, phi2, theta2);
+        const delta = { x: p2.x - p1.x, y: p2.y - p1.y };
+        const gradient1 = -2 * (delta.x * dp1.x + delta.y * dp1.y);
+        const gradient2 = 2 * (delta.x * dp2.x + delta.y * dp2.y);
+
+        let step = learningRate;
+        let improved = false;
+        while (step > 1e-8) {
+            const nextTheta1 = theta1 - step * gradient1;
+            const nextTheta2 = theta2 - step * gradient2;
+            const nextDistance = distanceSquared(nextTheta1, nextTheta2, e1, e2);
+
+            if (nextDistance < currentDistance) {
+                theta1 = nextTheta1;
+                theta2 = nextTheta2;
+                currentDistance = nextDistance;
+                improved = true;
+                break;
+            }
+            step /= 2;
+        }
+
+        if (!improved) break;
+    }
+
+    return { coll: currentDistance < threshold, theta1, theta2, distance: currentDistance };
+}
+
+function findClosestPoints(e1, e2, threshold = e1.a/100) {
+    let bestResult = null;
+    const startCount = 4;
+
+    for (let i = 0; i < startCount; i++) {
+        for (let j = 0; j < startCount; j++) {
+            const result = gradientDescent(
+                e1,
+                e2,
+                (2 * Math.PI * i) / startCount,
+                (2 * Math.PI * j) / startCount,
+                0.0001,
+                150,
+                threshold
+            );
+
+            if (!bestResult || result.distance < bestResult.distance) {
+                bestResult = result;
+            }
+        }
+    }
+
+    return bestResult;
+}
+
+function AmauryIsEatingPoutine()
+{
+    const dist_squared = (Amaury.mouth_circle.c.x - Poutine.circle.c.x) ** 2 + (Amaury.mouth_circle.c.y - Poutine.circle.c.y) ** 2;
+    if(dist_squared < (Amaury.mouth_circle.radius/3 + Poutine.circle.radius/3) ** 2)
+    {
+        return true;
+    }
+    return false;
+}
+
+function initializeEllipse(Person, characteristics) {
+    const { image, localCenter, a, b, phase, options } = characteristics;
+    characteristics.c = getGlobalCenter(image, localCenter);
+    Person.ellipse = {
+        canvas: createEllipse(image, localCenter, a, b, { ...options, phase }),
+        c: characteristics.c,
+        localCenter,
+        a,
+        b,
+        phase
+    };
+    if (Person === Trudeau) {
+        Person.ellipse.omega = Person.omega;
+    }
+}
+
+function InitializeMouthCircle() {
+    const { image, localCenter, radius, options } = amauryMouthCircleCharacteristics;
+    amauryMouthCircleCharacteristics.c = getGlobalCenter(image, localCenter);
+    Amaury.mouth_circle = {
+        canvas: createMouthCircle(image, localCenter, radius, options),
+        c: amauryMouthCircleCharacteristics.c,
+        localCenter,
+        radius
+    };
+}
+
+function initializePoutineCircle() {
+    const { image, localCenter, radius, options } = poutineCircleCharacteristics;
+    poutineCircleCharacteristics.c = getGlobalCenter(image, localCenter);
+    Poutine.circle = {
+        canvas: createPoutineCircle(image, localCenter, radius, options),
+        c: poutineCircleCharacteristics.c,
+        localCenter,
+        radius
+    };
+}
+
+
+function movePicture(x_mouse,y_mouse, Trudeau) {
+    if (!AmauryImg) return;
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const rect = AmauryImg.getBoundingClientRect();
+    const width = rect.width || AmauryImg.naturalWidth || 100;
+    const height = rect.height || AmauryImg.naturalHeight || 100;
+    const maxX = Math.max(0, viewportWidth - width - 20);
+    const maxY = Math.max(0, viewportHeight - height - 20);
+    const x = rect.left;
+    const y = rect.top;
+    const mouth_x = x + width/2;
+    const mouth_y = y + 3*height/4;
+    const dx = 0.5*Math.abs(x_mouse-mouth_x)**(2/3) / viewportWidth * maxX * Math.sign(x_mouse-mouth_x);
+    const dy = 0.5*Math.abs(y_mouse-mouth_y)**(2/3) / viewportHeight * maxY * Math.sign(y_mouse-mouth_y);
+    AmauryImg.style.left = x + dx + "px";
+    AmauryImg.style.top = y + dy + "px";
+
+    updateEllipsePosition(Amaury);
+    updateMouthCirclePosition(Amaury);
+    rotateAroundEllipseCenter(AmauryImg, amauryEllipseCharacteristics.localCenter, Amaury.omega);
+    updateEllipsePosition(Trudeau);
+
+    const { coll: res_coll, theta1: res_theta1, theta2: res_theta2 } = findClosestPoints(
+        Amaury.ellipse,
+        Trudeau.ellipse
+    );
+
+    console.log("coll = ", res_coll);
+
+    if(AmauryIsEatingPoutine()){
+        randomizePoutineImgPosition();
+        initializePoutineCircle();
+    }
+
+    displayEllipsePoints(Amaury.ellipse, Trudeau.ellipse, res_theta1, res_theta2);
+}
+
+function isInitialCheckOk()
+{
+    if (!AmauryImg) return false;
+    if (!PoutineImg) return false;
+    if(!TrudeauImg) return false;
+    return true;
+}
+
+function displayElements()
+{
+    if (AmauryImg.style.display === "none" || AmauryImg.style.display === "") {
+        AmauryImg.style.display = "block";
+    }
+    if (PoutineImg.style.display === "none" || PoutineImg.style.display === "") {
+        PoutineImg.style.display = "block";
+    }
+    if (TrudeauImg.style.display === "none" || TrudeauImg.style.display === "") {
+        TrudeauImg.style.display = "block";
+    }
+}
+
+function animate() {
+    moveTrudeau(Trudeau);
+    movePicture(currentMouse.x, currentMouse.y, Trudeau);
+    requestAnimationFrame(animate);
+}
+
+/*
+*------------------------------------------ ONLOAD ------------------------------------*
+*/
+
+window.onload = function() {
+
+    if(!isInitialCheckOk()) return;
+
+    displayElements();
+
+    randomizeAmauryImgPosition();
+    randomizePoutineImgPosition();
+    randomizeTrudeauPosition();
+
+    initializeEllipse(Trudeau, trudeauEllipseCharacteristics);
+    initializeEllipse(Amaury, amauryEllipseCharacteristics);
+    InitializeMouthCircle();
+    initializePoutineCircle();
+
+    window.addEventListener("mousemove", function(event) {
+        currentMouse.x = event.clientX;
+        currentMouse.y = event.clientY;
+    });
+
+    requestAnimationFrame(animate);
+};

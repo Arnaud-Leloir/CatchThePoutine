@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amaury Game</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0)), url("../images/fond canada.png");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        #AmauryImage {
+            display: none;
+            max-width: 150px;
+            position: absolute;
+        }
+        #poutineImage {
+            display: none;
+            max-width: 50px;
+            position: absolute;
+        }
+        #TrudeauImage {
+            display: none;
+            max-width: 150px;
+            position: absolute;
+        }
+
+    </style>
+</head>
+<body>
+    <!-- Image détourée (placez votre fichier dans AmauryGame/images/cutout.png) -->
+    <img id="AmauryImage" src="../images/cutout.png">
+    <img id="poutineImage" src="../images/poutine.png">
+    <img id="TrudeauImage" src="../images/Trudeau.png">
+
+    <!-- Lien vers le script JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
