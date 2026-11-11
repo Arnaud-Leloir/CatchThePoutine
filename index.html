@@ -13,6 +13,26 @@
             background-position: center;
             background-repeat: no-repeat;
         }
+        #scoreDisplay {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 3000;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.85);
+            font: bold 24px sans-serif;
+        }
+        #gameOverScreen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 4000;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.75);
+            color: white;
+            font: bold min(12vw, 120px) sans-serif;
+        }
         #AmauryImage {
             display: none;
             max-width: 150px;
@@ -28,14 +48,29 @@
             max-width: 150px;
             position: absolute;
         }
+        #TrudeauImage2 {
+            display: none;
+            max-width: 150px;
+            position: absolute;
+        }
+        #TrudeauImage3 {
+            display: none;
+            max-width: 150px;
+            position: absolute;
+        }
 
     </style>
 </head>
 <body>
+    <div id="scoreDisplay" aria-live="polite">Score : <span id="scoreValue">0</span></div>
+    <div id="gameOverScreen" role="alert">GAME OVER</div>
+
     <!-- Image détourée (placez votre fichier dans AmauryGame/images/cutout.png) -->
     <img id="AmauryImage" src="../images/cutout.png">
     <img id="poutineImage" src="../images/poutine.png">
     <img id="TrudeauImage" src="../images/Trudeau.png">
+    <img id="TrudeauImage2" src="../images/Trudeau.png">
+    <img id="TrudeauImage3" src="../images/Trudeau.png">
 
     <!-- Lien vers le script JavaScript -->
     <script src="script.js"></script>
