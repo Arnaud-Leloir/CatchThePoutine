@@ -4,11 +4,46 @@ const TrudeauImg1 = document.getElementById("TrudeauImage");
 const TrudeauImg2 = document.getElementById("TrudeauImage2");
 const TrudeauImg3 = document.getElementById("TrudeauImage3");
 const scoreValue = document.getElementById("scoreValue");
+const startButton = document.getElementById("startButton");
+const playerCreation = document.getElementById("playerCreation");
+const playerNameInput = document.getElementById("playerName");
+const createPlayerButton = document.getElementById("createPlayerButton");
+const playerMessage = document.getElementById("playerMessage");
+const leaderboardEntries = document.getElementById("leaderboardEntries");
+const leaderboardMessage = document.getElementById("leaderboardMessage");
 const gameOverScreen = document.getElementById("gameOverScreen");
+const scoreSaveMessage = document.getElementById("scoreSaveMessage");
+const homeButton = document.getElementById("homeButton");
+const replayButton = document.getElementById("replayButton");
+const backgroundMusic = document.getElementById("backgroundMusic");
+const bruit_croquer = document.getElementById("croc");
 
 let currentMouse = { x: 0, y: 0 };
 let score = 0;
 let gameOver = false;
+let activePageIsGame = false;
+
+async function refreshLeaderboard() {
+    try {
+        const players = await window.getLeaderboard();
+        leaderboardEntries.replaceChildren();
+
+        if (players.length === 0) {
+            leaderboardMessage.textContent = "Aucun joueur pour l'instant.";
+            return;
+        }
+
+        leaderboardMessage.textContent = "";
+        players.forEach((player) => {
+            const entry = document.createElement("li");
+            entry.textContent = `${player.name} — ${player.highest_score}`;
+            leaderboardEntries.appendChild(entry);
+        });
+    } catch (error) {
+        console.error("Unable to load leaderboard:", error);
+        leaderboardMessage.textContent = "Classement temporairement indisponible.";
+    }
+}
 
 function createTrudeauInstance(image, linearVelocity, angularVelocity, mass, inertia) {
     return {
@@ -23,6 +58,7 @@ function createTrudeauInstance(image, linearVelocity, angularVelocity, mass, ine
     };
 }
 
+// 5,5
 const Trudeau1 = createTrudeauInstance(
     TrudeauImg1,
     { x: 5, y: 5 },
@@ -30,16 +66,20 @@ const Trudeau1 = createTrudeauInstance(
     10,
     100
 );
+
+// -4,6
 const Trudeau2 = createTrudeauInstance(
     TrudeauImg2,
-    { x: -4, y: 6 },
+    { x: -4, y: 6},
     -0.01,
     10,
     100
 );
+
+// 3, -7
 const Trudeau3 = createTrudeauInstance(
     TrudeauImg3,
-    { x: 3, y: -7 },
+    { x: 3, y: -7},
     0.01,
     10,
     100
@@ -119,6 +159,7 @@ function createEllipse(image, c, a, b, options = {}) {
     canvas.style.zIndex = options.zIndex || '1000';
     if (options.className) canvas.className = options.className;
 
+    /*
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     if (dpr !== 1) ctx.scale(dpr, dpr);
@@ -132,17 +173,16 @@ function createEllipse(image, c, a, b, options = {}) {
         ctx.fillStyle = options.fillColor || 'rgba(255,0,0,0.15)';
     }
 
-    // Dessin de l'ellipse en coordonnées locales (c.x, c.y)
-    // phase est l'angle de rotation autour du centre de l'ellipse.
     ctx.ellipse(c.x, c.y, a, b, phase, 0, Math.PI * 2);
     if (options.fill) ctx.fill();
     ctx.stroke();
+    */
 
     if (image._ellipseCanvas) {
         image._ellipseCanvas.remove();
     }
 
-    document.body.appendChild(canvas);
+    // Canvas conservé pour l'état géométrique, mais pas affiché.
     image._ellipseCanvas = canvas;
     return canvas;
 }
@@ -167,6 +207,7 @@ function createMouthCircle(image, c, radius, options = {}) {
     canvas.style.zIndex = options.zIndex || '1000';
     if (options.className) canvas.className = options.className;
 
+    /*
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     if (dpr !== 1) ctx.scale(dpr, dpr);
@@ -181,12 +222,13 @@ function createMouthCircle(image, c, radius, options = {}) {
     ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
     if (options.fill) ctx.fill();
     ctx.stroke();
+    */
 
     if (image._mouthCircleCanvas) {
         image._mouthCircleCanvas.remove();
     }
 
-    document.body.appendChild(canvas);
+    // Canvas conservé pour la structure du jeu, mais pas affiché.
     image._mouthCircleCanvas = canvas;
     return canvas;
 }
@@ -211,6 +253,7 @@ function createPoutineCircle(image, c, radius, options = {}) {
     canvas.style.zIndex = options.zIndex || '1000';
     if (options.className) canvas.className = options.className;
 
+    /*
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     if (dpr !== 1) ctx.scale(dpr, dpr);
@@ -225,31 +268,15 @@ function createPoutineCircle(image, c, radius, options = {}) {
     ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
     if (options.fill) ctx.fill();
     ctx.stroke();
+    */
 
     if (image._poutineCircleCanvas) {
         image._poutineCircleCanvas.remove();
     }
 
-    document.body.appendChild(canvas);
+    // Canvas conservé pour la structure du jeu, mais pas affiché.
     image._poutineCircleCanvas = canvas;
     return canvas;
-}
-
-function randomizeAmauryImgPosition() {
-    if (!AmauryImg) return;
-
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    const rect = AmauryImg.getBoundingClientRect();
-    const width = rect.width || AmauryImg.naturalWidth || 100;
-    const height = rect.height || AmauryImg.naturalHeight || 100;
-    const maxX = Math.max(0, viewportWidth - width - 20);
-    const maxY = Math.max(0, viewportHeight - height - 20);
-    const x = Math.floor(Math.random() * maxX) + 10;
-    const y = Math.floor(Math.random() * maxY) + 10;
-    
-    AmauryImg.style.left = x + "px";
-    AmauryImg.style.top = y + "px";
 }
 
 function randomizePoutineImgPosition() {
@@ -267,16 +294,28 @@ function randomizePoutineImgPosition() {
     PoutineImg.style.top = y + "px";
 }
 
-function randomizeTrudeauPosition(Trudeau) {
+function InitializeAmauryPosition(x_mouse, y_mouse) {
+    const rect = AmauryImg.getBoundingClientRect();
+    const width = rect.width || AmauryImg.naturalWidth || 100;
+    const height = rect.height || AmauryImg.naturalHeight || 100;
+    AmauryImg.style.left = `${x_mouse - width / 2}px`;
+    AmauryImg.style.top = `${y_mouse - 3 * height / 4}px`;
+    updateEllipsePosition(Amaury);
+    updateMouthCirclePosition(Amaury);
+}
+
+function randomizeTrudeauPosition(Trudeau, index) {
     if (!Trudeau || !Trudeau.Image) return;
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
     const rect = Trudeau.Image.getBoundingClientRect();
     const width = rect.width || Trudeau.Image.naturalWidth || 100;
     const height = rect.height || Trudeau.Image.naturalHeight || 100;
-    const maxX = Math.max(0, viewportWidth - width - 20);
-    const maxY = Math.max(0, viewportHeight - height - 20);
-    const x = Math.floor(Math.random() * maxX) + 10;
+    const allowed_width = viewportWidth - width - 20;
+    const allowed_height = viewportHeight - height - 20;
+    const maxX = Math.max(0, allowed_width);
+    const maxY = Math.max(0, allowed_height/5); // au positionnement initial des Trudeaux, on les veut dans le cinquième superieur de l'écran
+    const x = index*allowed_width/3 + Math.floor(Math.random() * maxX)/3 + 10;
     const y = Math.floor(Math.random() * maxY) + 10;
     Trudeau.Image.style.left = x + "px";
     Trudeau.Image.style.top = y + "px";
@@ -487,6 +526,7 @@ function moveTrudeau(Trudeau) {
     const maxYPoint = maximaYPoints.point1.y > maximaYPoints.point2.y ? maximaYPoints.point1 : maximaYPoints.point2;
     const minYPoint = maximaYPoints.point1.y < maximaYPoints.point2.y ? maximaYPoints.point1 : maximaYPoints.point2;
 
+    /*
     const pointsToDisplay = [
         { name: "maxXPoint", point: maxXPoint, color: "green" },
         { name: "minXPoint", point: minXPoint, color: "green" },
@@ -518,6 +558,7 @@ function moveTrudeau(Trudeau) {
         marker.style.left = `${point.x}px`;
         marker.style.top = `${point.y}px`;
     });
+    */
 
     const leftCollision = minXPoint.x <= minX && Trudeau.linearVelocity.x < 0;
     const rightCollision = maxXPoint.x >= maxX && Trudeau.linearVelocity.x > 0;
@@ -765,6 +806,10 @@ function moveAmauryPicture(x_mouse,y_mouse) {
 
     if (AmauryIsEatingPoutine()) {
         score += 1;
+        bruit_croquer.volume = 0.15;
+        bruit_croquer.play().catch((error) => {
+            console.error("Pas possible de jouer le bruit de croc:", error);
+        });
         scoreValue.textContent = String(score);
         randomizePoutineImgPosition();
         initializePoutineCircle();
@@ -781,11 +826,22 @@ function movePicture(Trudeau) {
 
     console.log("coll = ", res_coll);
 
-    displayEllipsePoints(Amaury.ellipse, Trudeau, res_theta1, res_theta2);
+    // Affichage des points de contact de construction désactivé.
+    // displayEllipsePoints(Amaury.ellipse, Trudeau, res_theta1, res_theta2);
 
     if (res_coll) {
         gameOver = true;
         gameOverScreen.style.display = "flex";
+        scoreSaveMessage.textContent = "Enregistrement du score...";
+        window.updatePlayerScore(score).then((isNewRecord) => {
+            scoreSaveMessage.textContent = isNewRecord
+                ? "Nouveau record !"
+                : "Amaury a faim, donne-lui de la poutine tabarnak";
+            refreshLeaderboard();
+        }).catch((error) => {
+            console.error("Unable to save player score:", error);
+            scoreSaveMessage.textContent = "Impossible d'enregistrer le score.";
+        });
         return;
     }
 
@@ -810,12 +866,8 @@ function movePicture(Trudeau) {
             );
         }
 
-        displayTrudeauCollisionPoints(
-            Trudeau,
-            otherTrudeau,
-            trudeauTheta1,
-            trudeauTheta2
-        );
+        // Affichage des points de collision désactivé.
+        // displayTrudeauCollisionPoints(Trudeau, otherTrudeau, trudeauTheta1, trudeauTheta2);
     }
 }
 
@@ -842,6 +894,52 @@ function displayElements()
     }
 }
 
+function initGame(x, y) {
+    if (activePageIsGame) return;
+    if(!isInitialCheckOk()) return;
+
+    backgroundMusic.volume = 0.04;
+    backgroundMusic.play().catch((error) => {
+        console.error("Unable to play background music:", error);
+    });
+
+    const mouseX = Number.isFinite(currentMouse?.x) ? currentMouse.x : window.innerWidth / 2;
+    const mouseY = Number.isFinite(currentMouse?.y) ? currentMouse.y : window.innerHeight / 2;
+    currentMouse = {
+        x: Number.isFinite(x) ? x : mouseX,
+        y: Number.isFinite(y) ? y : mouseY
+    };
+    activePageIsGame = true;
+    document.body.classList.add("game-active");
+    startButton.style.display = "none";
+    displayElements();
+
+    randomizePoutineImgPosition();
+
+    Trudeaux.forEach((Trudeau,i) => {
+        randomizeTrudeauPosition(Trudeau,i);
+        initializeEllipse(Trudeau, createTrudeauEllipseCharacteristics(Trudeau.Image));
+    });
+
+    initializeEllipse(Amaury, amauryEllipseCharacteristics);
+    InitializeMouthCircle();
+    initializePoutineCircle();
+    InitializeAmauryPosition(currentMouse.x, currentMouse.y);
+
+    requestAnimationFrame(animate);
+}
+
+function replayGame() {
+    gameOver = false;
+    score = 0;
+    scoreValue.textContent = String(score);
+    gameOverScreen.style.display = "none";
+    scoreSaveMessage.textContent = "";
+
+    activePageIsGame = false;
+    initGame();
+}
+
 function animate() {
     if (gameOver) return;
 
@@ -858,27 +956,79 @@ function animate() {
 *------------------------------------------ ONLOAD ------------------------------------*
 */
 
-window.onload = function() {
-
-    if(!isInitialCheckOk()) return;
-
-    displayElements();
-
-    randomizeAmauryImgPosition();
-    randomizePoutineImgPosition();
-    for (const Trudeau of Trudeaux) {
-        randomizeTrudeauPosition(Trudeau);
-        initializeEllipse(Trudeau, createTrudeauEllipseCharacteristics(Trudeau.Image));
+window.onload = async function() {
+    if (!startButton) {
+        console.error("Start button not found.");
+        return;
     }
 
-    initializeEllipse(Amaury, amauryEllipseCharacteristics);
-    InitializeMouthCircle();
-    initializePoutineCircle();
+    startButton.disabled = true;
+    createPlayerButton.disabled = true;
 
     window.addEventListener("mousemove", function(event) {
         currentMouse.x = event.clientX;
         currentMouse.y = event.clientY;
     });
 
-    requestAnimationFrame(animate);
+    startButton.addEventListener("click", (event) => {
+        if (!window.currentPlayer) {
+            playerMessage.textContent = "Crée un joueur avant de commencer.";
+            return;
+        }
+        initGame(event.clientX, event.clientY);
+    });
+    homeButton.addEventListener("click", function() {
+        window.location.reload();
+    });
+    replayButton.addEventListener("click", replayGame);
+
+    playerCreation.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const name = playerNameInput.value.trim();
+
+        if (!name) {
+            playerMessage.textContent = "Saisis un nom de joueur.";
+            playerNameInput.focus();
+            return;
+        }
+
+        createPlayerButton.disabled = true;
+        playerMessage.textContent = "";
+        try {
+            await window.createPlayer(name);
+            playerMessage.textContent = `Le joueur « ${name} » a été créé.`;
+            playerNameInput.value = "";
+            playerNameInput.disabled = true;
+            createPlayerButton.disabled = true;
+            startButton.disabled = false;
+            refreshLeaderboard();
+        } catch (error) {
+            if (error.code === "23505") {
+                playerMessage.textContent = "Un joueur porte déjà ce nom.";
+            } else {
+                console.error("Unable to create player:", error);
+                playerMessage.textContent = "Impossible de créer le joueur. Réessaie.";
+            }
+        } finally {
+            createPlayerButton.disabled = Boolean(window.currentPlayer);
+        }
+    });
+
+    try {
+        const player = await window.playersDatabaseReady;
+        if (player) {
+            playerNameInput.value = player.name;
+            playerNameInput.disabled = true;
+            createPlayerButton.disabled = true;
+            playerMessage.textContent = `Joueur connecté : ${player.name}.`;
+            startButton.disabled = false;
+        } else {
+            createPlayerButton.disabled = false;
+        }
+        refreshLeaderboard();
+    } catch (error) {
+        console.error("Unable to connect to the shared players database:", error);
+        playerMessage.textContent = "Base distante indisponible. Vérifie la configuration Supabase et réessaie.";
+        leaderboardMessage.textContent = "Classement temporairement indisponible.";
+    }
 };
