@@ -61,7 +61,7 @@ function createTrudeauInstance(image, linearVelocity, angularVelocity, mass, ine
 // 5,5
 const Trudeau1 = createTrudeauInstance(
     TrudeauImg1,
-    { x: 5, y: 5 },
+    { x: 4, y: 3},
     0.01,
     10,
     100
@@ -70,7 +70,7 @@ const Trudeau1 = createTrudeauInstance(
 // -4,6
 const Trudeau2 = createTrudeauInstance(
     TrudeauImg2,
-    { x: -4, y: 6},
+    { x: -3, y: 4},
     -0.01,
     10,
     100
@@ -79,7 +79,7 @@ const Trudeau2 = createTrudeauInstance(
 // 3, -7
 const Trudeau3 = createTrudeauInstance(
     TrudeauImg3,
-    { x: 3, y: -7},
+    { x: 2, y: -5},
     0.01,
     10,
     100
